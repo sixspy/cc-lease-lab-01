@@ -1,5 +1,13 @@
 async function 刷新池表() {
   const rows = await 租约台.getJSON('/api/资源池');
+  const 票们 = await 租约台.getJSON('/api/冷却票');
+  const 此刻 = new Date().toISOString();
+  const 冷却中按池 = {};
+  for (const t of 票们) {
+    if (t.状态 === '冷却中' && t.冷却截止 > 此刻) {
+      冷却中按池[t.池键] = (冷却中按池[t.池键] || 0) + 1;
+    }
+  }
   const tb = document.getElementById('池表');
   tb.innerHTML = '';
   for (const r of rows) {
@@ -9,6 +17,7 @@ async function 刷新池表() {
       '<td>' + 租约台.安全文本(r.池键) + '</td>' +
       '<td>' + 租约台.安全文本(r.名称) + '</td>' +
       '<td><span>' + 租约台.安全文本(ratio.label) + '</span><div class="进度条"><i style="width:' + ratio.pct + '%"></i></div></td>' +
+      '<td>' + (冷却中按池[r.池键] || 0) + '</td>' +
       '<td>' + (r.启用 ? '启用' : '禁用') + '</td>' +
       '<td class="工具条">' +
       '<button class="按钮" data-act="toggle" data-key="' + 租约台.安全文本(r.池键) + '" data-on="' + (r.启用 ? '0' : '1') + '">' + (r.启用 ? '禁用' : '启用') + '</button>' +

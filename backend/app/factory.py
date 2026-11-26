@@ -177,6 +177,14 @@ def create_app() -> FastAPI:
     def api_回收():
         return 说明.回收列表()
 
+    @app.get("/api/冷却票")
+    def api_冷却票(池键: str | None = None):
+        return 说明.冷却票列表(池键)
+
+    @app.get("/api/冷却核验")
+    def api_冷却核验(租户: str | None = None):
+        return 说明.冷却核验列表(租户)
+
     @app.post("/api/回收/入匣")
     async def api_回收入匣(request: Request):
         body = await request.json()

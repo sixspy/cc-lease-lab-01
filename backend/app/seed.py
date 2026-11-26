@@ -56,6 +56,29 @@ CREATE TABLE IF NOT EXISTS 回收匣 (
   FOREIGN KEY (租约号) REFERENCES 租约(租约号),
   FOREIGN KEY (池键) REFERENCES 资源池(池键)
 );
+CREATE TABLE IF NOT EXISTS 冷却票 (
+  票号 TEXT PRIMARY KEY,
+  指纹 TEXT NOT NULL,
+  池键 TEXT NOT NULL,
+  租户 TEXT NOT NULL,
+  回收号 TEXT NOT NULL,
+  租约号 TEXT NOT NULL,
+  冷却开始 TEXT NOT NULL,
+  冷却截止 TEXT NOT NULL,
+  状态 TEXT NOT NULL DEFAULT '冷却中',
+  更新时 TEXT NOT NULL,
+  FOREIGN KEY (池键) REFERENCES 资源池(池键)
+);
+CREATE TABLE IF NOT EXISTS 冷却核验 (
+  编号 INTEGER PRIMARY KEY AUTOINCREMENT,
+  时刻 TEXT NOT NULL,
+  池键 TEXT NOT NULL,
+  租户 TEXT NOT NULL,
+  租约号 TEXT NOT NULL DEFAULT '',
+  判定 TEXT NOT NULL,
+  冷却截止 TEXT NOT NULL DEFAULT '',
+  详情 TEXT NOT NULL DEFAULT ''
+);
 CREATE TABLE IF NOT EXISTS 互证报告 (
   报告号 INTEGER PRIMARY KEY AUTOINCREMENT,
   时刻 TEXT NOT NULL,
@@ -93,6 +116,9 @@ def 初始化库() -> None:
     conn = 连接()
     try:
         conn.executescript(建表)
+        conn.execute(
+            "INSERT OR IGNORE INTO 租账规(键,值) VALUES (?,?)", ("冷却秒数", "120")
+        )
         n = conn.execute("SELECT COUNT(*) FROM 用户").fetchone()[0]
         if n == 0:
             conn.execute(
@@ -104,9 +130,10 @@ def 初始化库() -> None:
                 ("心跳宽限分钟", "15"),
                 ("回收策略", "到期进匣待处置"),
                 ("允许超额申领", "0"),
+                ("冷却秒数", "120"),
             ]
             for 键, 值 in 规:
-                conn.execute("INSERT INTO 租账规(键,值) VALUES (?,?)", (键, 值))
+                conn.execute("INSERT OR IGNORE INTO 租账规(键,值) VALUES (?,?)", (键, 值))
             t0 = datetime.now(timezone.utc)
             def iso(dt):
                 return dt.strftime("%Y-%m-%dT%H:%M:%SZ")

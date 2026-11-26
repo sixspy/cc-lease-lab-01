@@ -112,6 +112,39 @@ def 回收列表() -> list:
         conn.close()
 
 
+def 冷却票列表(池键: str | None = None) -> list:
+    """旁路账册读面：冷却截止指纹。与冷却核验读面分立，禁止并查。"""
+    conn = 连接()
+    try:
+        if 池键:
+            rows = conn.execute(
+                "SELECT * FROM 冷却票 WHERE 池键=? ORDER BY 冷却截止 DESC", (池键,)
+            ).fetchall()
+        else:
+            rows = conn.execute("SELECT * FROM 冷却票 ORDER BY 冷却截止 DESC").fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        conn.close()
+
+
+def 冷却核验列表(租户: str | None = None) -> list:
+    """申领成败读面：冷却核验轨。与冷却票读面分立，禁止并查。"""
+    conn = 连接()
+    try:
+        if 租户:
+            rows = conn.execute(
+                "SELECT * FROM 冷却核验 WHERE 租户=? ORDER BY 编号 DESC LIMIT 80",
+                (租户,),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT * FROM 冷却核验 ORDER BY 编号 DESC LIMIT 80"
+            ).fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        conn.close()
+
+
 def 互证列表() -> list:
     conn = 连接()
     try:

@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 
 from app.db import 连接
-from app.services import 租约, 校验, 说明
+from app.services import 冷却, 租约, 校验, 说明
 
 
 def _留痕(conn, 操作, 租约号="", 详情=""):
@@ -53,6 +53,7 @@ def 入匣(body: dict) -> dict:
 def 确认回收(回收号: str) -> dict:
     conn = 连接()
     try:
+        conn.execute("BEGIN IMMEDIATE")
         row = conn.execute("SELECT * FROM 回收匣 WHERE 回收号=?", (回收号,)).fetchone()
         if not row:
             raise ValueError("无此回收记录")
@@ -62,10 +63,17 @@ def 确认回收(回收号: str) -> dict:
             "UPDATE 回收匣 SET 状态='已回收', 处置时=? WHERE 回收号=?",
             (校验.此刻(), 回收号),
         )
-        租约.标记回收(row["租约号"])
+        租约.标记回收(row["租约号"], conn=conn)
+        票号 = 冷却.写下冷却票(conn, row)
         _留痕(conn, "确认回收", row["租约号"], 回收号)
         conn.commit()
-        return dict(conn.execute("SELECT * FROM 回收匣 WHERE 回收号=?", (回收号,)).fetchone())
+        out = dict(conn.execute("SELECT * FROM 回收匣 WHERE 回收号=?", (回收号,)).fetchone())
+        if 票号:
+            out["冷却票号"] = 票号
+        return out
+    except Exception:
+        conn.rollback()
+        raise
     finally:
         conn.close()
 

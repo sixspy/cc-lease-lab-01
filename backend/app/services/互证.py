@@ -33,9 +33,20 @@ def 跑一次() -> dict:
         ).fetchall()
         if 待生效过期:
             差异.append("待生效但已过期: " + ",".join(r["租约号"] for r in 待生效过期))
+        此刻 = 校验.此刻()
+        冷却中名额 = conn.execute(
+            "SELECT COUNT(*) FROM 冷却票 WHERE 状态='冷却中' AND 冷却截止>?",
+            (此刻,),
+        ).fetchone()[0]
+        启用池空余 = conn.execute(
+            "SELECT COALESCE(SUM(容量-已占),0) FROM 资源池 WHERE 启用=1"
+        ).fetchone()[0]
+        可申名额 = max(0, int(启用池空余) - int(冷却中名额))
         对齐 = len(差异) == 0
         结论 = "租账互证通过" if 对齐 else "租账互证发现差异"
         摘要 = "；".join(差异) if 差异 else "资源池占用与租约台账一致"
+        if 冷却中名额:
+            摘要 += f"；窗内冷却 {冷却中名额} 名不计可申"
         时刻 = 校验.此刻()
         conn.execute(
             """INSERT INTO 互证报告(时刻,结论,差异摘要,租约总数,生效中数,待回收数,池已占合计,是否对齐)
@@ -59,6 +70,8 @@ def 跑一次() -> dict:
             "待回收数": 待回收,
             "池已占合计": 池已占合计,
             "按租约计占用": 占用按租约,
+            "冷却中名额": 冷却中名额,
+            "可申名额": 可申名额,
         }
         return 明细
     finally:

@@ -22,11 +22,18 @@
     </section>
     <section class="卷">
       <table>
-        <thead><tr><th>回收号</th><th>租约号</th><th>原因</th><th>状态</th><th>入匣时</th><th>操作</th></tr></thead>
+        <thead><tr><th>回收号</th><th>租约号</th><th>原因</th><th>状态</th><th>入匣时</th><th>冷却截止</th><th>操作</th></tr></thead>
         <tbody id="回收表"></tbody>
+      </table>
+    </section>
+    <section class="卷">
+      <h2>冷却票（旁路账册）</h2>
+      <table>
+        <thead><tr><th>票号</th><th>池键</th><th>租户</th><th>回收号</th><th>冷却截止</th><th>状态</th></tr></thead>
+        <tbody id="冷却票表"></tbody>
       </table>
     </section>
   </main>
   <script src="/js/pages/reclaim.js"></script>
 </body>
-</html>
+</html>

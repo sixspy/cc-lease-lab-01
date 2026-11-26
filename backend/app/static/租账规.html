@@ -14,10 +14,17 @@
     <div class="底"><button class="按钮 次" type="button" id="退出钮">退出</button></div>
   </aside>
   <main class="主区">
-    <header class="页头"><h1>租账规</h1><p>默认租期、心跳宽限与回收策略，影响申领与扫描逻辑。</p></header>
+    <header class="页头"><h1>租账规</h1><p>默认租期、心跳宽限与回收策略，影响申领与扫描逻辑；冷却秒数决定回收后同一租户再申的冷却窗。</p></header>
     <section class="卷" id="规表单"></section>
     <button class="按钮 琥珀" type="button" id="保存规">保存规约</button>
     <p class="消息" id="规消息"></p>
+    <section class="卷">
+      <h2>窗内冷却票</h2>
+      <table>
+        <thead><tr><th>票号</th><th>池键</th><th>租户</th><th>冷却截止</th></tr></thead>
+        <tbody id="规冷却表"></tbody>
+      </table>
+    </section>
   </main>
   <script src="/js/pages/rules.js"></script>
 </body>

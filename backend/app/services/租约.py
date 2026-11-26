@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 from app.db import 连接
-from app.services import 资源, 校验, 说明
+from app.services import 冷却, 资源, 校验, 说明
 
 
 def _默认租期分钟() -> int:
@@ -32,9 +32,15 @@ def 申领(body: dict) -> dict:
 
     conn = 连接()
     try:
+        conn.execute("BEGIN IMMEDIATE")
         if conn.execute("SELECT 1 FROM 租约 WHERE 租约号=?", (租约号,)).fetchone():
             raise ValueError("租约号已存在")
-        资源.预占一格(池键)
+        try:
+            冷却判定 = 冷却.申领核验(conn, 池键, 租户, 租约号)
+        except ValueError:
+            conn.commit()  # 拒绝也须落冷却核验双轨
+            raise
+        资源.预占一格(池键, conn=conn)
         现在 = datetime.now(timezone.utc)
         到期 = 现在 + timedelta(minutes=分钟)
         iso = lambda dt: dt.strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -57,7 +63,10 @@ def 申领(body: dict) -> dict:
         )
         _留痕(conn, "申领租约", 租约号, 池键, 租户)
         conn.commit()
-        return 说明.租约一条(租约号)
+        row = 说明.租约一条(租约号)
+        if 冷却判定:
+            row["冷却判定"] = 冷却判定
+        return row
     except Exception:
         conn.rollback()
         raise
@@ -86,9 +95,11 @@ def 激活(租约号: str) -> dict:
         conn.close()
 
 
-def 标记回收(租约号: str) -> dict:
+def 标记回收(租约号: str, conn=None) -> dict:
     租约号 = 校验.租约号(租约号)
-    conn = 连接()
+    自持 = conn is None
+    if 自持:
+        conn = 连接()
     try:
         row = conn.execute("SELECT * FROM 租约 WHERE 租约号=?", (租约号,)).fetchone()
         if not row:
@@ -100,12 +111,17 @@ def 标记回收(租约号: str) -> dict:
             "UPDATE 租约 SET 状态='已回收', 更新时=? WHERE 租约号=?",
             (校验.此刻(), 租约号),
         )
-        资源.释放一格(池键)
+        资源.释放一格(池键, conn=conn)
         _留痕(conn, "租约已回收", 租约号, 池键)
-        conn.commit()
-        return 说明.租约一条(租约号)
+        if 自持:
+            conn.commit()
+            return 说明.租约一条(租约号)
+        return dict(
+            conn.execute("SELECT * FROM 租约 WHERE 租约号=?", (租约号,)).fetchone()
+        )
     finally:
-        conn.close()
+        if 自持:
+            conn.close()
 
 
 def 扫描逾期() -> list:

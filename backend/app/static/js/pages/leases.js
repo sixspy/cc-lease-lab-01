@@ -47,15 +47,36 @@ document.getElementById('申领钮').onclick = async () => {
       租期分钟: Number(document.getElementById('申领分钟').value),
       立即生效: document.getElementById('申领立即').value === '1',
     });
-    msg.textContent = '已申领 ' + row.租约号 + ' 状态 ' + row.状态;
+    msg.textContent = '已申领 ' + row.租约号 + ' 状态 ' + row.状态 +
+      (row.冷却判定 ? ' · ' + row.冷却判定 : '');
     await 刷新租约();
+    await 刷新冷却核验();
   } catch (e) {
     msg.textContent = e.message;
+    await 刷新冷却核验();
   }
 };
+
+async function 刷新冷却核验() {
+  const rows = await 租约台.getJSON('/api/冷却核验');
+  const tb = document.getElementById('冷却核验表');
+  tb.innerHTML = '';
+  for (const r of rows.slice(0, 30)) {
+    const tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td>' + 租约台.安全文本(租约台.格式化时刻(r.时刻)) + '</td>' +
+      '<td>' + 租约台.安全文本(r.池键) + '</td>' +
+      '<td>' + 租约台.安全文本(r.租户) + '</td>' +
+      '<td>' + 租约台.状态徽章(r.判定) + '</td>' +
+      '<td>' + 租约台.安全文本(租约台.格式化时刻(r.冷却截止)) + '</td>' +
+      '<td>' + 租约台.安全文本(r.详情) + '</td>';
+    tb.appendChild(tr);
+  }
+}
 
 document.getElementById('刷新钮').onclick = () => 刷新租约();
 document.getElementById('状态筛').onchange = () => 刷新租约();
 
 填池下拉(document.getElementById('申领池'));
 刷新租约();
+刷新冷却核验();
